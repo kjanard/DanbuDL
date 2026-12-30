@@ -4,14 +4,17 @@
 
 # DanbuDL: Danbooru Downloader
 
+**English** (You are here) | **ภาษาไทย**: [README.th.md](README.th.md)
+
+[![Latest Release](https://img.shields.io/github/v/release/kjanard/DanbuDL?color=38bdf8)](https://github.com/kjanard/DanbuDL/releases)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyQt6](https://img.shields.io/badge/GUI-PyQt6-green.svg)](https://pypi.org/project/PyQt6/)
 [![License: NC-SA 1.0](https://img.shields.io/badge/License-NC--SA_1.0-orange.svg)](LICENSE)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-kjanard%2FDanbuDL-181717.svg?logo=github)](https://github.com/kjanard/DanbuDL)
 
-โปรแกรม Desktop GUI สำหรับค้นหาและดาวน์โหลดรูปภาพจาก **Danbooru** (https://danbooru.donmai.us/) พัฒนาด้วย **Python** และ **PyQt6** พร้อมดีไซน์ Dark Mode ที่สวยงามและฟีเจอร์ครบครัน
+A modern Dark Mode desktop GUI for searching and downloading artworks from **Danbooru** (https://danbooru.donmai.us/), built with **Python** and **PyQt6**. Designed for polite API compliance, smooth background threading, pool/post URL downloads, and AI/LoRA dataset caption export.
 
-[🛡️ API Compliance](#api-compliance) • [✨ ฟีเจอร์หลัก](#key-features) • [🚀 การติดตั้ง](#installation) • [📖 คู่มือการใช้งาน](#usage-guide) • [📁 โครงสร้างโปรเจกต์](#project-structure) • [Changelog](CHANGELOG.md) • [License](LICENSE)
+[🛡️ API Compliance](#api-compliance) • [✨ Key Features](#key-features) • [🚀 Installation](#installation) • [📖 Usage Guide](#usage-guide) • [📁 Project Structure](#project-structure) • [Changelog](CHANGELOG.md) • [License](LICENSE)
 
 ---
 </div>
@@ -23,83 +26,83 @@
 <br/>
 
 > [!NOTE]
-> **🛡️ ได้รับการออกแบบตามมาตรฐานทางการของ Danbooru API (Official Compliance)**:  
-> โปรแกรมนี้ได้รับการพัฒนาและออกแบบอย่างเคร่งครัดตามข้อกำหนดและแนวทางปฏิบัติทางการของ Danbooru จาก [Help:API](https://danbooru.donmai.us/wiki_pages/help:api) และ [Help:User Scripts](https://danbooru.donmai.us/wiki_pages/help:user_scripts) เพื่อให้มั่นใจในความปลอดภัยต่อบัญชีผู้ใช้ หลีกเลี่ยงการถูกแบน IP และลดภาระการทำงานของเซิร์ฟเวอร์ Danbooru
+> **🛡️ Designed for Official Danbooru API Compliance**:  
+> This application follows Danbooru's official guidelines from [Help:API](https://danbooru.donmai.us/wiki_pages/help:api) and [Help:User Scripts](https://danbooru.donmai.us/wiki_pages/help:user_scripts) to protect user accounts, prevent IP bans, and avoid overloading Danbooru servers.
 
 ---
 
-## 🛡️ การปฏิบัติตามมาตรฐาน Danbooru API (API Compliance) <a id="api-compliance"></a>
+## 🛡️ Danbooru API Compliance <a id="api-compliance"></a>
 
-โปรแกรมนี้ปฏิบัติตามข้อกำหนดและ Best Practices ของระบบ Danbooru อย่างครบถ้วน:
+DanbuDL strictly follows Danbooru's official best practices:
 
-1. **การระบุตัวตนผ่าน User-Agent (Identification Standard)**:
-   - ส่ง Header `User-Agent` ในรูปแบบที่เป็นมาตรฐานเฉพาะตัว เช่น `DanbuDownloader/1.2.1 (user: <username>)` ไม่ปลอมแปลงเป็น Web Browser ตามกฎระเบียบของ Danbooru
-2. **ระบบควบคุมอัตราคำขออย่างสุภาพ (Thread-safe Rate Limiting & Backoff)**:
-   - ควบคุมการส่งคำขอให้อยู่ในอัตราที่เหมาะสม (~1 คำขอต่อวินาที) ป้องกันการยิงคำขอถี่เกินไปด้วย `threading.Lock()` ข้ามเธรด
-   - กำหนดค่า Safe Minimum Delay ขั้นต่ำไว้ที่ 0.5s เพื่อป้องกันข้อผิดพลาด `HTTP 429 User Throttled`
-   - รองรับการตรวจสอบ Header `x-rate-limit` และมีระบบ **Exponential Backoff & Retry** อัตโนมัติเมื่อชนขีดจำกัด
-3. **ระบบแคชและชะลอการส่งคำขอ (Smart Autocomplete Caching & Debounce)**:
-   - หน่วงเวลา Debounce ของระบบแนะนำแท็กอัตโนมัติ (Autocomplete) ไว้ที่ 450ms เพื่อรอให้ผู้ใช้พิมพ์เสร็จก่อนส่งคำขอ
-   - มีระบบแคช In-Memory ในตัว ป้องกันการส่งคำขอซ้ำซ้อนไปยัง Danbooru เมื่อพิมพ์หรือลบคำเดิม
-4. **ระบบแบ่งหน้าแบบ Cursor Pagination (`page=b<id>`)**:
-   - ใช้การแบ่งหน้าด้วย Cursor (`page=b{post_id}`) แทนการใช้เลขหน้าแบบดั้งเดิมตามคำแนะนำของ Danbooru ซึ่งช่วยให้สามารถดึงข้อมูลจำนวนมากได้อย่างต่อเนื่องโดยไม่พบปัญหาข้อผิดพลาด `HTTP 410 Gone` (ข้อจำกัด 1,000 หน้า)
-5. **ความปลอดภัยในการยืนยันตัวตน (HTTP Basic Authentication)**:
-   - ใช้มาตรฐาน **HTTP Basic Authentication** (RFC 7617) ผ่าน Request Header เพื่อความปลอดภัย หลีกเลี่ยงการส่ง API Key ผ่าน URL Query Parameter
-6. **การใช้ Endpoint แบบกลุ่มอย่างมีประสิทธิภาพ (Batch Endpoints)**:
-   - ใช้งาน Endpoint รวม เช่น การค้นหาผ่านแท็กชุด (`tags=pool:...` หรือ `tags=id:...`) หลีกเลี่ยงการส่งคำขอแบบ Sequential ID Scan ทีละภาพ เพื่อประหยัด Bandwidth และทรัพยากรของเซิร์ฟเวอร์
+1. **Standardized User-Agent Identification**:
+   - Sends a descriptive custom `User-Agent` header such as `DanbuDownloader/1.2.1 (user: <username>; +https://danbooru.donmai.us/)` instead of spoofing a web browser.
+2. **Thread-Safe Rate Limiting & Exponential Backoff**:
+   - Coordinates request pacing (~1 request/second default) across worker threads using `threading.Lock()`.
+   - Enforces a safe minimum delay of `0.5s` to reduce the risk of `HTTP 429 User Throttled`.
+   - Automatically retries with exponential backoff on `HTTP 429`, `5xx` server errors, and transient network timeouts.
+3. **Smart Autocomplete Debouncing & Caching**:
+   - Debounces tag autocomplete queries by `450ms` while typing.
+   - Uses a thread-safe in-memory cache (`_cache_lock`) to avoid redundant requests for repeated queries.
+4. **Cursor Pagination (`page=b<id>`)**:
+   - Uses cursor-based pagination (`page=b{post_id}`) for default `id_desc` searches to safely paginate deep results without hitting Danbooru's `HTTP 410 Gone` 1,000-page limit.
+   - Preserves natural page ordering with numeric pagination for `pool:<id>` searches and custom `order:` tags.
+5. **Secure Authentication (HTTP Basic Auth)**:
+   - Sends credentials via **HTTP Basic Authentication** (RFC 7617) headers instead of exposing API keys in URL query parameters.
+6. **Efficient Batch Queries**:
+   - Queries collections via tag endpoints (`pool:...`) rather than sequentially scanning post IDs one by one.
 
 ---
 
-## ✨ ฟีเจอร์หลัก (Key Features) <a id="key-features"></a>
+## ✨ Key Features <a id="key-features"></a>
 
 1. **Tag, Post URL & Pool Search**:
-   - ค้นหารูปภาพด้วยแท็ก พร้อมระบบแนะนำแท็กอัตโนมัติ (Autocomplete) พร้อมสีแยกหมวดหมู่ (Artist, Character, Copyright, General) และ In-memory Cache
-   - รองรับการวางลิงก์โพสต์เดี่ยว (เช่น `https://danbooru.donmai.us/posts/12345`)
-   - รองรับการดาวน์โหลดทั้งชุด **Danbooru Pools** โดยวาง URL หรือพิมพ์ `pool:31957` (เหมาะสำหรับดาวน์โหลดเซ็ตผลงานหรือตอนมังงะ)
-2. **ระบบ Cursor Pagination (`page=b<id>`) ตามมาตรฐาน Danbooru**:
-   - ดึงข้อมูลโพสต์ต่อเนื่องได้ไม่จำกัดโดยไม่ติด Error `410 Gone`
-3. **ตัวกรอง Rating ครบทุกระดับ พร้อมปุ่ม "All"**:
-   - ตัวเลือก **All**: เลือก/ปลดเลือกทุกระดับได้ในคลิกเดียว พร้อมระบบตรวจจับและซิงค์สถานะอัตโนมัติ
-   - เลือกระดับเฉพาะเจาะจง: **General (g)**, **Sensitive (s)**, **Questionable (q)**, **Explicit (e)**
-4. **ระบบความปลอดภัยและการระบุตัวตน**:
-   - ส่ง User-Agent ถูกต้องตามข้อกำหนด และรองรับ HTTP Basic Authentication
-   - ปรับระยะเวลาหน่วงคำขอ (Request Delay) ได้ 0.5s - 3.0s (ค่าเริ่มต้น 1.0s ปลอดภัยต่อบัญชี)
-   - ระบบ Exponential Backoff อัตโนมัติเมื่อเจอรหัส `429 User Throttled` หรือปัญหาเครือข่าย
-   - ล็อคป้องกันการส่งคำขอซ้ำซ้อนขณะกำลังดาวน์โหลดหรือค้นหา (Concurrency Guard)
+   - Search by tags with live **Autocomplete** color-coded by Danbooru tag category and backed by an in-memory cache.
+   - Paste a direct post URL (e.g., `https://danbooru.donmai.us/posts/12345`).
+   - Download entire **Danbooru Pools** by pasting a pool URL or entering `pool:31957` (ideal for manga chapters or artwork sets).
+2. **Cursor Pagination (`page=b<id>`)**:
+   - Fetch large result sets without running into `HTTP 410 Gone`.
+   - Omits redundant `order:id_desc` on default searches so anonymous users do not waste a Danbooru tag slot.
+3. **Full Content Rating Filters with "All" Toggle**:
+   - One-click **All** master checkbox with bidirectional sync against individual rating checkboxes.
+   - Individual options: **General (g)**, **Sensitive (s)**, **Questionable (q)**, **Explicit (e)** (also enforced for direct post URLs).
+4. **Safety, Threading & Connection Pooling**:
+   - Configurable Request Delay slider (`0.5s` – `3.0s`, default `1.0s`).
+   - Thread-safe `HTTPAdapter` connection pooling across background fetch, download, preview, and autocomplete workers.
+   - Queued Qt signal/slot worker threads (`QThread`) keep the UI responsive during network operations.
 5. **Live Image Preview & Metadata Panel**:
-   - พรีวิวรูปภาพแบบปรับขนาดอัตโนมัติตามหน้าต่างและแสดงข้อมูลแบบละเอียด (Post ID, Rating, Artist, Resolution, Size, Score, Tags)
-   - มีปุ่มเปิดดูบนเว็บ Danbooru และคัดลอก Tags ทั้งหมดลงคลิปบอร์ดได้ทันที
-   - ปุ่มเปิดดูไฟล์รูปในเครื่องหลังจากดาวน์โหลดเสร็จ (รองรับ Cross-Platform ทั้ง Windows, macOS และ Linux)
-6. **บันทึก Metadata คู่กับรูปภาพ**:
-   - บันทึกไฟล์ `.txt` (คั่นแท็กด้วยเครื่องหมายจุลภาค) สำหรับนำไปใช้เทรน AI (LoRA / Stable Diffusion) หรือ `.json` เก็บข้อมูลเต็มรูปแบบ
-7. **จัดการคิวดาวน์โหลดและค้นหาอัจฉริยะ**:
-   - ปุ่มหยุดการค้นหากลางคัน (**Stop Search**) พร้อมระบบข้ามไฟล์ที่เคยดาวน์โหลดแล้ว (Skip Existing)
-   - ปุ่มควบคุมการดาวน์โหลด: **Start**, **Pause / Resume**, **Cancel**
-   - เมนูคลิกขวาในตารางคิว (**Open in Danbooru**, **Copy Post ID**, **Copy Tags**, **Open Downloaded File**)
-   - แสดงความคืบหน้า (%) และความเร็วดาวน์โหลดแบบ Real-time
-8. **รองรับ Danbooru Account (Optional)**:
-   - สามารถกรอก Username & API Key เพื่อเพิ่มโควตาแท็กและสิทธิการเข้าถึงของบัญชีคุณ
+   - Dynamic preview scaling (`resizeEvent`) when resizing the window or splitter, plus instant loading from local files once downloaded.
+   - Displays Post ID, Rating badge, Artist, Character, Copyright, Resolution, File Size, Score, and Tags.
+   - Quick buttons to view on Danbooru, copy tags to clipboard, and open downloaded files cross-platform (Windows, macOS, Linux).
+6. **Sidecar Metadata Export (`.txt` / `.json`)**:
+   - **`.txt`**: Comma-separated tag sidecar files ready for AI dataset / LoRA / Stable Diffusion workflows.
+   - **`.json`**: Complete post metadata JSON returned by Danbooru.
+7. **Queue & Search Management**:
+   - Interrupt ongoing fetches with **Stop Search**, and control downloads with **Start**, **Pause / Resume**, and **Cancel**.
+   - **Skip Existing** files for easy resuming, plus customizable `file_naming` patterns with safe fallback.
+   - Right-click context menu on the queue table: **Open in Danbooru**, **Copy Post ID**, **Copy Tags**, and **Open Downloaded File**.
+   - Real-time download progress bar, speed display, and activity log tab.
+8. **Optional Danbooru Account Support**:
+   - Enter your Danbooru Username and API Key to use your account's tag limit and permissions.
 
 ---
 
-## 🚀 การติดตั้งและเริ่มใช้งาน (Installation & Quick Start) <a id="installation"></a>
+## 🚀 Installation & Quick Start <a id="installation"></a>
 
-### 📋 ข้อกำหนดของระบบ (Prerequisites)
-* **Python**: เวอร์ชัน `3.10` ขึ้นไป (ทดสอบกับ Python 3.10, 3.11, 3.12)
-* **Git**: สำหรับโคลนโค้ดจาก GitHub
-* **ระบบปฏิบัติการ**: Windows 10/11 (หรือ macOS / Linux ที่รองรับ PyQt6)
+### 📋 Prerequisites
+* **Python**: `3.10` or higher (tested with Python 3.10, 3.11, 3.12)
+* **Git**: To clone the repository
+* **OS**: Windows 10/11, macOS, or Linux (any OS supported by PyQt6)
 
-### 📦 ขั้นตอนการติดตั้ง (Step-by-Step Installation)
+### 📦 Step-by-Step Setup
 
-#### 1. โคลน Repository
-เปิด Terminal หรือ PowerShell แล้วรันคำสั่ง:
+#### 1. Clone the Repository
 ```bash
 git clone https://github.com/kjanard/DanbuDL.git
 cd DanbuDL
 ```
 
-#### 2. สร้างและเปิดใช้งาน Virtual Environment (แนะนำ)
-เพื่อป้องกันไม่ให้ไลบรารีไปกระทบกับแพ็กเกจส่วนกลางในระบบของคุณ:
+#### 2. Create & Activate a Virtual Environment (Recommended)
 * **Windows (PowerShell / Command Prompt)**:
   ```powershell
   python -m venv .venv
@@ -111,147 +114,138 @@ cd DanbuDL
   source .venv/bin/activate
   ```
 
-#### 3. ติดตั้ง Dependencies
-ติดตั้งไลบรารีที่จำเป็นทั้งหมด:
+#### 3. Install Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-#### 4. เริ่มใช้งานโปรแกรม (Run Application)
+#### 4. Run the Application
 ```bash
 python main.py
 ```
 
-#### 5. รัน Automated Test Suite (ทางเลือก - ตรวจสอบความสมบูรณ์ของระบบ)
-ทดสอบระบบทั้งหมด 27 รายการ (Danbooru API, Rate Limiter, Config, Downloader, UI Handlers):
+#### 5. Run the Test Suite (Optional)
+Runs all 27 unit and integration tests (API client, rate limiter, config isolation, downloader workers, and PyQt6 UI components; live tests skip automatically if offline):
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
 ---
 
-## 📖 คู่มือการใช้งาน (Usage Guide) <a id="usage-guide"></a>
+## 📖 Usage Guide <a id="usage-guide"></a>
 
-### 1. 🔍 การค้นหาด้วยแท็ก (Tag Search & Autocomplete)
-* พิมพ์แท็กที่ต้องการค้นหาในช่อง **Tags / Pool URL / Post URL** เช่น `hatsune_miku`, `blue_archive`, `1girl`
-* **ระบบแนะนำแท็กอัจฉริยะ (Autocomplete)**:
-  * มีระบบ Debounce 450ms และ In-Memory Cache ป้องกันการส่งคำขอซ้ำซ้อน
-  * แสดงสีแยกตามประเภทแท็ก Danbooru มาตรฐาน:
-    * 🟣 **Artist** (ศิลปิน / นักวาด)
-    * 🟢 **Character** (ตัวละคร)
-    * 🔴 **Copyright** (ซีรีส์ / อนิเมะ / เกม)
-    * 🔵 **General** (ลักษณะภาพ / เสื้อผ้า / องค์ประกอบ)
-* สามารถเว้นวรรคเพื่อพิมพ์แท็กเพิ่มเติม *(หมายเหตุ: Danbooru อนุญาตให้ค้นหาพร้อมกันสูงสุด 2 แท็กสำหรับบัญชีผู้ใช้ทั่วไป)*
+### 1. 🔍 Tag Search & Autocomplete
+* Type tags into the search box (e.g., `hatsune_miku`, `blue_archive`, `1girl`).
+* **Smart Autocomplete** uses a `450ms` debounce and in-memory cache, color-coded by category:
+  * 🟠 **Artist**
+  * 🟢 **Character**
+  * 🟣 **Copyright** (series / anime / game)
+  * 🔵 **General**
+  * ⚪ **Meta**
+* Separate multiple tags with spaces *(note: Danbooru limits anonymous accounts to 2 tags per search)*.
 
-### 2. 📚 การดาวน์โหลดทั้งชุดอัลบั้ม (Danbooru Pools)
-* หากต้องการดาวน์โหลดชุดภาพผลงาน อาร์ตบุ๊ก หรือมังงะครบทุกภาพในตอน:
-  * วางลิงก์หน้า Pool ลงในช่องค้นหาได้ทันที เช่น:
-    ```text
-    https://danbooru.donmai.us/pools/31957
-    ```
-  * หรือพิมพ์รูปแบบแท็ก `pool:31957` แล้วกด **ค้นหา**
-* ระบบจะทำการดึงรายชื่อภาพทั้งหมดใน Pool นั้นเข้าสู่คิวดาวน์โหลดทันที
+### 2. 📚 Downloading Danbooru Pools
+* Paste a pool URL directly into the search bar:
+  ```text
+  https://danbooru.donmai.us/pools/31957
+  ```
+* Or type `pool:31957` and press **Search Posts**. Pool order is preserved automatically when using the default sort order.
 
-### 3. 🖼️ การดาวน์โหลดภาพเดี่ยว (Direct Post URL)
-* สามารถวางลิงก์หน้ารูปภาพเฉพาะเจาะจงได้โดยตรง เช่น:
+### 3. 🖼️ Downloading a Single Post URL
+* Paste a post URL directly:
   ```text
   https://danbooru.donmai.us/posts/8512345
   ```
-* โปรแกรมจะดึงข้อมูลรูปภาพและพรีวิวขึ้นมาให้ตรวจสอบและดาวน์โหลดทันที
+* The post metadata and preview load into the queue (respecting your selected rating filter).
 
-### 4. 🎯 การกรองระดับเนื้อหา (Content Rating Filters)
-* เลือกระดับความเหมาะสมของภาพที่ต้องการค้นหา:
-  * **All**: ปุ่มสลับเลือก/ปลดเลือกทุกระดับในคลิกเดียว พร้อมระบบตรวจจับสถานะอัตโนมัติ
-  * **General (g)**: ภาพทั่วไป ปลอดภัย เหมาะกับทุกวัย (SFW)
-  * **Sensitive (s)**: ภาพเซ็กซี่ วาบหวิว หรือชุดว่ายน้ำ
-  * **Questionable (q)**: ภาพล่อแหลม สื่อไปในทางเพศ
-  * **Explicit (e)**: ภาพเนื้อหาสำหรับผู้ใหญ่ (NSFW / 18+)
+### 4. 🎯 Content Rating Filters
+* **All**: Toggle all four ratings at once with automatic sync.
+* **General (g)**: Safe for all ages (SFW).
+* **Sensitive (s)**: Mildly suggestive / swimwear.
+* **Questionable (q)**: Suggestive / borderline content.
+* **Explicit (e)**: Adult / NSFW (18+) content.
 
-### 5. 🤖 การเก็บ Metadata สำหรับเทรน AI (LoRA / Stable Diffusion)
-* ในแผงตั้งค่าและคิวดาวน์โหลด:
-  * ติ๊กถูกที่ **Save Metadata** เพื่อเปิดใช้งาน
-  * เลือกฟอร์แมตไฟล์ Metadata:
-    * **txt**: สร้างไฟล์ `.txt` ชื่อเดียวกับภาพ บรรจุแท็กทั้งหมดคั่นด้วยเครื่องหมายจุลภาค (Comma) พร้อมนำไปเป็น Caption สำหรับเทรนโมเดล LoRA, DreamBooth, Flux หรือ Stable Diffusion ได้ทันที
-    * **json**: จัดเก็บ Metadata ฉบับเต็ม (Resolution, Artist, Character, Copyright, Score, Source URL)
+### 5. 🤖 Metadata Export for AI Datasets (LoRA / Stable Diffusion)
+* Enable **Save Tags (.txt)** in the download settings panel and choose the format:
+  * **`.txt format`**: Saves a matching `.txt` sidecar file containing comma-separated Danbooru tags (e.g., `tag1, tag2, tag3`) alongside each downloaded image.
+  * **`.json format`**: Saves the full Danbooru post JSON payload.
 
-### 6. ⚙️ การตั้งค่า Danbooru API (ทางเลือกเสริม)
-* โดยค่าเริ่มต้น โปรแกรมสามารถใช้งานดาวน์โหลดได้ทันทีโดยไม่ต้องล็อกอิน
-* หากคุณมีบัญชี Danbooru (เช่น ระดับ Gold หรือ Platinum ที่ได้รับสิทธิ์ค้นหาหลายแท็กพร้อมกัน):
-  * สร้าง API Key ได้จาก [Danbooru User Profile -> API Key](https://danbooru.donmai.us/profile)
-  * กรอก **Username** และ **API Key** ในหน้าต่างการตั้งค่า
-  * โปรแกรมจะส่งข้อมูลยืนยันตัวตนผ่าน **HTTP Basic Authentication** ตามมาตรฐานความปลอดภัย RFC 7617
+### 6. ⚙️ Danbooru API Authentication (Optional)
+* Works out of the box without logging in.
+* If you have a Danbooru account (e.g., Gold/Platinum for higher tag limits):
+  * Generate an API key in your [Danbooru User Profile](https://danbooru.donmai.us/profile).
+  * Check **Use Danbooru Account**, enter your **Username** and **API Key**, and click **Save Auth**.
+  * Credentials are stored locally in `config.json` (ignored by `.gitignore`) and sent over HTTP Basic Authentication (RFC 7617).
 
 ---
 
-## 📁 โครงสร้างโปรเจกต์ (Project Structure) <a id="project-structure"></a>
+## 📁 Project Structure <a id="project-structure"></a>
 
-```
+```text
 DanbuDownloader/
 ├── assets/
-│   ├── check.svg              # ไอคอน Vector Checkmark สำหรับ UI Checkbox
-│   └── screenshot_initial.png # ภาพตัวอย่างหน้าจอโปรแกรมเริ่มต้น (Desktop UI)
+│   ├── check.svg              # Vector checkmark icon for UI checkboxes
+│   └── screenshot_initial.png # Desktop GUI screenshot
 ├── icon/
-│   ├── logo.jpg         # ไอคอนโลโก้ของโปรแกรม DanbuDL
-│   └── logo2.jpg        # ภาพอาร์ตเวิร์กโลโก้ความละเอียดสูง
+│   ├── logo.jpg               # Application & window icon
+│   └── logo2.jpg              # High-resolution logo artwork
 ├── core/
-│   ├── api.py           # Danbooru API client (Basic Auth, Cursor pagination, Rate limit)
-│   ├── config.py        # การจัดการไฟล์ตั้งค่า (config.json)
-│   └── downloader.py    # ระบบดาวน์โหลดแบบ Threaded (QThread, Metadata saver)
+│   ├── api.py                 # Danbooru REST API client (Basic Auth, caching, pooling, retries)
+│   ├── config.py              # Configuration persistence manager (config.json)
+│   └── downloader.py          # Threaded FetchWorker & DownloadWorker + metadata export
 ├── tests/
-│   ├── test_api.py          # Unit tests สำหรับ Danbooru API client
-│   ├── test_config.py       # Unit tests สำหรับ ConfigManager
-│   ├── test_downloader.py   # Unit tests สำหรับ DownloadWorker & FetchWorker
-│   ├── test_ui.py           # Unit tests สำหรับ PyQt6 UI & Event Handlers
-│   └── test_integration.py  # Integration tests กับ Danbooru API แบบ Live
+│   ├── test_api.py            # Unit tests for DanbooruAPI
+│   ├── test_config.py         # Unit tests for ConfigManager
+│   ├── test_downloader.py     # Unit tests for FetchWorker & DownloadWorker
+│   ├── test_ui.py             # Unit tests for PyQt6 UI & isolated config
+│   └── test_integration.py    # Live Danbooru API integration tests (offline-safe)
 ├── ui/
-│   ├── main_window.py   # หน้าต่างหลักของโปรแกรม (GUI & Event Handlers)
-│   ├── preview_panel.py # พาเนลพรีวิวภาพและรายละเอียด Metadata
-│   ├── widgets.py       # Custom Widgets (Autocomplete LineEdit, Rating Badge)
-│   └── styles.py        # ธีม Dark Mode (QSS)
-├── main.py              # จุดเริ่มต้นโปรแกรม (Application Entry Point)
-├── requirements.txt     # ไลบรารีที่จำเป็น
-├── config.example.json  # ไฟล์ตัวอย่างการตั้งค่าเริ่มต้น
-├── .gitignore           # กำหนดไฟล์ที่ไม่ต้องการนำขึ้น Git (ละเว้น config.json, แคช, ขยะ)
-├── LICENSE              # สัญญาอนุญาตการใช้งานแบบ Non-Commercial & Share-Alike
-├── CHANGELOG.md         # ประวัติการปรับปรุงเวอร์ชัน
-└── README.md            # คู่มือการใช้งาน
+│   ├── main_window.py         # Main window GUI, queue table & event handlers
+│   ├── preview_panel.py       # Responsive preview panel & metadata view
+│   ├── widgets.py             # Custom widgets (TagAutoCompleteLineEdit, RatingBadge)
+│   └── styles.py              # Dark Mode QSS stylesheet
+├── main.py                    # Application entry point
+├── requirements.txt           # Python dependencies
+├── config.example.json        # Example configuration template
+├── .gitignore                 # Git ignore rules (excludes config.json, downloads, caches)
+├── LICENSE                    # Custom Non-Commercial & Share-Alike License (NC-SA 1.0)
+├── CHANGELOG.md               # Version release history
+├── README.md                  # English documentation (default)
+└── README.th.md               # Thai documentation
 ```
 
 ---
 
-## 📝 ประวัติการอัปเดต (Changelog) <a id="changelog"></a>
+## 📝 Changelog <a id="changelog"></a>
 
-รายละเอียดการอัปเดตในแต่ละเวอร์ชัน สามารถอ่านเพิ่มเติมได้ที่ไฟล์ [CHANGELOG.md](CHANGELOG.md)
-* **v1.2.1**: แก้ไขการทำงานของ `PreviewLoader` และ `AutocompleteWorker` ให้รันบน Background Thread จริงด้วย Signal/Slot, แยก `ConfigManager` ชั่วคราวใน UI Tests เพื่อไม่ให้เขียนทับ `config.json`, เพิ่มปุ่ม **Stop Search**, ปรับปรุงเมนูคลิกขวาในตารางคิว (`Copy Post ID` / `Copy Tags`), รองรับการเปิดไฟล์/โฟลเดอร์แบบ Cross-Platform, แก้ไข Pagination ของ Pool และ Custom `order:`, เชื่อมค่า `default_limit`/`file_naming` กับหน้าต่างหลัก, ปรับการบันทึก `.txt` เป็นคั่นด้วยจุลภาค และตั้งค่าไอคอนแอปพลิเคชัน
-* **v1.2.0**: รีแบรนด์ชื่อแอปเป็น **DanbuDL: Danbooru Downloader**, เพิ่มโลโก้โปรเจกต์อย่างเป็นทางการ (`icon/`), เพิ่มสัญญาอนุญาต Custom NC-SA 1.0, เพิ่มตัวเลือก Rating "All", รองรับ Danbooru Pools/Post URLs, ปรับใช้ Cursor Pagination (`b<id>`), เพิ่มระบบป้องกัน 429 Throttling ด้วย Thread-Safe Rate Limiter และ Autocomplete In-Memory Cache (450ms Debounce), สร้าง Automated Test Suite ครบ 27 รายการ, จัดทำ `.gitignore` และคู่มือติดตั้ง-ใช้งานฉบับสมบูรณ์
-* **v1.1.0**: ปรับปรุงการเชื่อมต่อตามข้อกำหนดทางการของ Danbooru API (User-Agent, HTTP Basic Auth, Exponential Backoff)
-* **v1.0.0**: เปิดตัวโปรแกรม Danbooru Downloader พร้อม UI แบบ Dark Mode, Tag Autocomplete และระบบดาวน์โหลดแบบมัลติเธรด
+See the full release history in [CHANGELOG.md](CHANGELOG.md).
+
+* **v1.2.1**: Fixed true background worker threading for `PreviewLoader` and `AutocompleteWorker`, isolated `ConfigManager` in UI tests so `config.json` is never overwritten, added **Stop Search**, fixed the right-click context menu (`Copy Post ID` / `Copy Tags`), switched to cross-platform file/folder opening (`QDesktopServices`), fixed pool & custom `order:` pagination, wired `default_limit` and `file_naming` settings, formatted `.txt` sidecar tags as comma-separated values, added window/app icon, and enabled responsive preview scaling.
+* **v1.2.0**: Rebranded to **DanbuDL: Danbooru Downloader**, added official logo (`icon/`), NC-SA 1.0 license, Rating "All" toggle, Danbooru Pool/Post URL support, cursor pagination (`b<id>`), thread-safe rate limiter & autocomplete caching, 27 automated tests, `.gitignore`, and full documentation.
+* **v1.1.0**: Adopted Danbooru API guidelines (User-Agent, HTTP Basic Auth, exponential backoff).
+* **v1.0.0**: Initial release with Dark Mode PyQt6 GUI, tag autocomplete, and multithreaded downloader.
 
 ---
 
-## 🔮 แผนการพัฒนาในอนาคต (Future Plan / Roadmap) <a id="roadmap"></a>
+## 🔮 Future Plan / Roadmap <a id="roadmap"></a>
 
-รายการฟีเจอร์และแนวทางการต่อยอดที่วางแผนไว้สำหรับการพัฒนาในรุ่นถัดไป:
-
-1. **🖼️ Grid Thumbnail Gallery View (โหมดแกลเลอรีภาพตัวอย่าง)**:
-   - เพิ่มแท็บสลับมุมมองระหว่างตารางรายการ (Table View) กับตารางภาพขนาดย่อ (Thumbnail Grid) เพื่อให้สามารถกวาดสายตาดูตัวอย่างภาพทั้งหมดได้อย่างสะดวกและรวดเร็ว
-2. **🖱️ Right-Click Context Menu (เมนูคลิกขวาในคิวรายการ)**:
-   - เพิ่มเมนูลัดเมื่อคลิกขวาที่รายการโพสต์ เช่น *ดาวน์โหลดเฉพาะรูปนี้*, *คัดลอก Post ID/URL*, *คัดลอกแท็กศิลปิน*, หรือ *ลบรูปนี้ออกจากคิว*
+1. **🖼️ Grid Thumbnail Gallery View**:
+   - Add a toggleable thumbnail grid alongside the table view for faster visual browsing.
+2. **🖱️ Expanded Right-Click Context Menu**:
+   - Add more queue actions beyond the current menu (*download selected post only*, *copy post URL*, *copy artist tag*, *remove from queue*).
 3. **📦 Standalone Portable Executable (`.exe`)**:
-   - รวมแพ็กเกจด้วย PyInstaller ให้เป็นไฟล์เดี่ยว `.exe` พร้อมไอคอนแอปพลิเคชัน เพื่อให้เปิดใช้งานบนระบบปฏิบัติการ Windows ได้ทันทีโดยไม่ต้องติดตั้ง Python หรือไลบรารีเสริม
-4. **🔍 Advanced Search Filters (ตัวกรองขั้นสูง)**:
-   - เพิ่มตัวกรองความละเอียดภาพขั้นต่ำ (Min Width / Height), กำหนดช่วงคะแนน (Score Range), และเลือกกรองนามสกุลไฟล์เฉพาะ (`jpg`, `png`, `gif`, `mp4`, `webm`)
+   - Package with PyInstaller including the app icon so Windows users can run it without installing Python.
+4. **🔍 Advanced Search Filters**:
+   - Filter results by minimum resolution (width/height), score range, and file extensions (`jpg`, `png`, `gif`, `mp4`, `webm`).
 5. **🏷️ Custom Tag Blacklist / Exclude System**:
-   - ระบบเพิ่มแท็กที่ไม่ต้องการเห็นหรือไม่ต้องการดาวน์โหลด (Negative tags / Blacklist) ลงในหมวดตั้งค่าส่วนกลาง
+   - Global negative tag list to automatically hide or skip unwanted posts.
 
 ---
 
-## 📜 สัญญาอนุญาต (License) <a id="license"></a>
+## 📜 License <a id="license"></a>
 
-โปรเจกต์นี้เผยแพร่ภายใต้สัญญาอนุญาต **Custom Non-Commercial & Share-Alike License (NC-SA 1.0)** — สามารถอ่านรายละเอียดข้อกำหนดฉบับเต็มได้ที่ไฟล์ [LICENSE](LICENSE)
+This project is released under the **Custom Non-Commercial & Share-Alike License (NC-SA 1.0)** — see [LICENSE](LICENSE) for full terms.
 
-* 🟢 **ใช้งานส่วนบุคคลและการศึกษาได้ฟรี (Free for Personal & Educational Use)**: อนุญาตให้ศึกษา ใช้งาน ดัดแปลง และแจกจ่ายต่อได้ฟรีเพื่อประโยชน์ส่วนบุคคลหรือการศึกษาโดยไม่มีค่าใช้จ่าย
-* 🚫 **ห้ามนำไปใช้ในเชิงพาณิชย์ (No Commercial Use)**: ไม่อนุญาตให้นำโค้ดหรือส่วนใดส่วนหนึ่งของโปรแกรมไปจำหน่าย ให้เช่า แสวงหารายได้ หรือรวมเข้ากับซอฟต์แวร์เชิงพาณิชย์/แบบปิด (Closed-source) โดยไม่ได้รับความยินยอมเป็นลายลักษณ์อักษร
-* 🔄 **ส่งต่อภายใต้สัญญาเดียวกัน (Share-Alike)**: การดัดแปลงหรือต่อยอดโปรเจกต์นี้ จะต้องเปิดเผยซอร์สโค้ดและเผยแพร่ภายใต้สัญญาอนุญาตแบบเดียวกันเสมอ (Open Source Only)
-
-
+* 🟢 **Free for Personal & Educational Use**: Free to use, study, modify, and share for non-commercial purposes.
+* 🚫 **No Commercial Use**: Selling, licensing, monetizing, or integrating into closed-source/commercial products is prohibited without written consent.
+* 🔄 **Share-Alike**: Derivative works must remain open-source under the same license terms.
